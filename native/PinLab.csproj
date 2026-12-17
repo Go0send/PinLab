@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>PinLab</AssemblyName>
+    <Product>PinLab</Product>
+    <Description>PinLab — конструктор и симулятор Arduino и ESP</Description>
+    <Company>PinLab</Company>
+    <Version>1.0.0</Version>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <PackageReference Include="System.IO.Ports" Version="10.0.16" />
+    <EmbeddedResource Include="../dist/**/*" LogicalName="site/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../firmware/**/*" LogicalName="firmware/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../runtime.zip" LogicalName="runtime.zip" Condition="'$(Configuration)' == 'Release' and Exists('../runtime.zip')" />
+  </ItemGroup>
+  <Target Name="RemoveUnusedWpfHost" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>
