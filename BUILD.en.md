@@ -35,6 +35,53 @@ npm.cmd run build:win
 
 The main application embeds the zipped compiler tools and extracts them on first launch. Board platforms and Arduino libraries for physical devices are separate downloads in **Прошить**. If you change `runtime.zip`, also update the expected hash in `Build.ps1` and the runtime directory version in `native/Workbench.cs`.
 
+## Reproducing the release
+
+To check a downloaded executable, run `Get-FileHash .\PinLab.exe -Algorithm SHA256` and compare the result with [SHA256SUMS.txt](https://github.com/Go0send/PinLab/releases/download/v1.0.0/SHA256SUMS.txt).
+
+<details>
+<summary><strong>Build the same executable from the v1.0.0 tag and compare SHA-256</strong></summary>
+
+Start PowerShell at the root of a Git clone with the `v1.0.0` tag and `runtime.zip` in place. The script creates a fresh sibling directory named `PinLab-v1.0.0-check` and builds from the tag. Local edits stay in your working copy.
+
+Git preserves the original line endings. `PathMap` maps the local path in the debug information to `/_/PinLab`. Line endings, Git metadata and local paths can affect the hash of a regular development build.
+
+```powershell
+$out = Join-Path (Split-Path -Parent $PWD.Path) 'PinLab-v1.0.0-check'
+$src = Join-Path $out 'PinLab'
+if (Test-Path -LiteralPath $out) { throw 'Choose a new output directory' }
+$runtimeHash = '79C03536EB2CD191F44D33E91391A7BE5AAD7479341FA985D7C0CD22970A26E9'
+if ((Get-FileHash .\runtime.zip -Algorithm SHA256).Hash -ne $runtimeHash) {
+    throw 'Check runtime.zip'
+}
+
+New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
+git -c core.autocrlf=false archive -o "$out\source.zip" v1.0.0
+if ($LASTEXITCODE) { throw 'Check the v1.0.0 tag' }
+Expand-Archive -LiteralPath "$out\source.zip" -DestinationPath $src -ErrorAction Stop
+Copy-Item -LiteralPath .\runtime.zip -Destination $src -ErrorAction Stop
+Push-Location -LiteralPath $src
+try {
+    npm.cmd ci --no-fund --no-audit
+    if ($LASTEXITCODE) { throw 'npm ci failed' }
+    npm.cmd run build
+    if ($LASTEXITCODE) { throw 'Web build failed' }
+    dotnet publish native/PinLab.csproj -c Release -r win-x64 --self-contained true `
+        -p:PublishSingleFile=true "-p:PathMap=$src=/_/PinLab" -o ../publish
+    if ($LASTEXITCODE) { throw 'Publish failed' }
+    $hash = (Get-FileHash ..\publish\PinLab.exe -Algorithm SHA256).Hash
+    $hash
+    $hash -eq '9C2B176BC8B7C57FE0951F761386D7BB416880D78008B758F18A39F0DB9FD771'
+}
+finally {
+    Pop-Location
+}
+```
+
+A final `True` means the SHA-256 matches the published executable. The check passed on Windows x64 with Node.js 26.13.1, npm 11.20.0 and .NET SDK 10.0.403. Other toolchain versions may produce different results.
+
+</details>
+
 ## Source layout
 
 | Directory | Responsibility |

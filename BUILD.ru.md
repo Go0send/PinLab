@@ -1,18 +1,31 @@
-# PinLab 1.0 для Windows x64
+# Сборка PinLab 1.0 для Windows x64
 
-Локальный редактор схем, генератор и симулятор Arduino C++ с отдельной сборкой через Arduino CLI.
+[English](BUILD.en.md) · [Обзор программы](README.md) · [Скачать PinLab.exe](https://github.com/Go0send/PinLab/releases/latest/download/PinLab.exe)
 
-## Сборка
+Эта страница для разработчиков. В готовую программу уже входят .NET и инструменты для быстрой симуляции.
 
-Разверните архив в отдельную папку с коротким путём, например `D:\Projects\PinLab`. Рабочие каталоги `publish`, `runtime`, `tests`, `logs` и `uitests` создаются **рядом** с папкой проекта. Положите проект в свой каталог, в котором эти имена свободны. Для разработки нужны Node.js с npm, .NET SDK 10, Windows x64 и современный WebView2 Runtime с поддержкой JSPI. В рабочей сборке использованы Node.js 26.13.1 и .NET SDK 10.0.403. Для первой загрузки пакетов npm и NuGet нужен интернет.
+## Подготовка
 
-В PowerShell из каталога с `package.json` запустите
+Для сборки нужны Windows x64, актуальная среда WebView2 с поддержкой JSPI, Node.js с npm и .NET SDK 10. Для версии 1.0.0 использовались Node.js 26.13.1 и .NET SDK 10.0.403. При первой сборке понадобится интернет для загрузки зависимостей из npm и NuGet.
+
+Выберите подходящий способ получить исходники.
+
+- **Полный архив.** Распакуйте [PinLab-Source.zip](https://github.com/Go0send/PinLab/releases/download/v1.0.0/PinLab-Source.zip). В папке проекта уже лежат `runtime.zip` и каталог `Upstream` с исходниками Arduino CLI.
+- **Git или стандартный ZIP от GitHub.** Положите [runtime.zip](https://github.com/Go0send/PinLab/releases/download/v1.0.0/runtime.zip) рядом с `Build.ps1`. Оставьте архив запакованным. Сценарий сборки проверит его контрольную сумму.
+
+Выберите отдельный каталог с коротким путём, например `D:\Projects\PinLab`. На уровень выше будут создаваться рабочие папки `publish`, `runtime`, `tests`, `logs` и `uitests`. Выберите место, где эти имена свободны.
+
+## Сборка и тесты
+
+В PowerShell откройте каталог с `package.json` и запустите
 
 ```powershell
 .\Build.ps1 -Tests
 ```
 
-Сценарий проверяет SHA-256 архива среды, выполняет `npm.cmd ci`, проверку типов, сборку интерфейса и значка, тесты (при `-Tests`) и публикацию WinForms. Параметр `-ReusePackages` использует уже установленный node_modules. Опубликованный файл находится в `..\publish\PinLab.exe`. Сборка без сценария доступна командами
+Сценарий проверит SHA-256 архива среды, установит зависимости, проверит типы TypeScript, соберёт интерфейс и значок, запустит тесты и подготовит `..\publish\PinLab.exe`. Чтобы повторно использовать установленные пакеты, добавьте `-ReusePackages`. Если тесты уже прошли, при следующей сборке можно убрать `-Tests`.
+
+Для ручной сборки после проверки архива среды выполните
 
 ```powershell
 npm.cmd ci --no-fund --no-audit
@@ -20,7 +33,54 @@ npm.cmd run build
 npm.cmd run build:win
 ```
 
-В итоговый файл вошёл `runtime.zip`. Для запуска готового приложения установка Node.js и .NET SDK не требуется. На первом запуске распаковываются встроенные инструменты. Инструменты сборки для реальных плат и библиотеки устанавливаются отдельно в меню «Прошить». Они не нужны для быстрой симуляции. Если вы меняете состав runtime.zip, обновите проверку хеша в Build.ps1 и номер каталога среды в native/Workbench.cs.
+При первом запуске PinLab распакует встроенные инструменты. Платформы и библиотеки для реальных плат устанавливаются отдельно в меню **«Прошить»**. Если изменили `runtime.zip`, обновите ожидаемый хеш в `Build.ps1` и номер каталога среды в `native/Workbench.cs`.
+
+## Как повторить сборку релиза
+
+Чтобы проверить готовый файл, выполните `Get-FileHash .\PinLab.exe -Algorithm SHA256` и сравните результат с [SHA256SUMS.txt](https://github.com/Go0send/PinLab/releases/download/v1.0.0/SHA256SUMS.txt).
+
+<details>
+<summary><strong>Как собрать тот же EXE из тега v1.0.0 и сравнить SHA-256</strong></summary>
+
+Откройте PowerShell в корне клонированного репозитория с тегом `v1.0.0` и файлом `runtime.zip`. Сценарий создаст рядом новую папку `PinLab-v1.0.0-check` и соберёт программу из чистого снимка тега. Локальные правки в сборку не попадут.
+
+Git сохранит исходные переводы строк. Параметр `PathMap` заменит локальный путь в отладочных данных на `/_/PinLab`. При обычной сборке переводы строк, сведения Git и пути могут повлиять на хеш.
+
+```powershell
+$out = Join-Path (Split-Path -Parent $PWD.Path) 'PinLab-v1.0.0-check'
+$src = Join-Path $out 'PinLab'
+if (Test-Path -LiteralPath $out) { throw 'Choose a new output directory' }
+$runtimeHash = '79C03536EB2CD191F44D33E91391A7BE5AAD7479341FA985D7C0CD22970A26E9'
+if ((Get-FileHash .\runtime.zip -Algorithm SHA256).Hash -ne $runtimeHash) {
+    throw 'Check runtime.zip'
+}
+
+New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
+git -c core.autocrlf=false archive -o "$out\source.zip" v1.0.0
+if ($LASTEXITCODE) { throw 'Check the v1.0.0 tag' }
+Expand-Archive -LiteralPath "$out\source.zip" -DestinationPath $src -ErrorAction Stop
+Copy-Item -LiteralPath .\runtime.zip -Destination $src -ErrorAction Stop
+Push-Location -LiteralPath $src
+try {
+    npm.cmd ci --no-fund --no-audit
+    if ($LASTEXITCODE) { throw 'npm ci failed' }
+    npm.cmd run build
+    if ($LASTEXITCODE) { throw 'Web build failed' }
+    dotnet publish native/PinLab.csproj -c Release -r win-x64 --self-contained true `
+        -p:PublishSingleFile=true "-p:PathMap=$src=/_/PinLab" -o ../publish
+    if ($LASTEXITCODE) { throw 'Publish failed' }
+    $hash = (Get-FileHash ..\publish\PinLab.exe -Algorithm SHA256).Hash
+    $hash
+    $hash -eq '9C2B176BC8B7C57FE0951F761386D7BB416880D78008B758F18A39F0DB9FD771'
+}
+finally {
+    Pop-Location
+}
+```
+
+Последняя строка `True` означает, что SHA-256 совпал с опубликованным. Проверка прошла в Windows x64 с Node.js 26.13.1, npm 11.20.0 и .NET SDK 10.0.403. Другие версии инструментов могут дать другой результат.
+
+</details>
 
 ## Устройство программы
 
