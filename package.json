@@ -1,0 +1,41 @@
+{
+  "name": "pinlab-desktop",
+  "version": "1.0.0",
+  "description": "PinLab — Arduino and ESP workbench for Windows",
+  "scripts": {
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "test": "node tests/systems.cjs && node tests/sim.cjs && node tests/demos.cjs && node tests/registers.cjs",
+    "test:mobile": "node tests/mobile.cjs",
+    "dev": "node scripts/build.mjs --dev && dotnet build native/PinLab.csproj -c Debug",
+    "build:win": "dotnet publish native/PinLab.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o ../publish"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@lezer/highlight": "^1.2.5",
+    "avr8js": "^0.21.1",
+    "lucide-react": "^1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}

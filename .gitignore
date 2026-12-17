@@ -1,0 +1,20 @@
+# Local build and toolchain files
+node_modules/
+dist/
+native/bin/
+native/obj/
+native/app.ico
+runtime.zip
+Upstream/*.zip
+*.user
+.vs/
+*.log
+# Personal sketches can contain Wi-Fi credentials
+*.pinlab
+*.ino
+*.bin
+.env
+.env.*
+WifiConfig*.h
+secrets.h
+
